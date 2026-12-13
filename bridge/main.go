@@ -1459,13 +1459,29 @@ func (b *Bridge) handleCommand(c Command) {
 			return
 		}
 		_, _ = b.db.Exec(`UPDATE chats SET unread = 0 WHERE jid = ?`, c.ChatJID)
-		if b.client != nil && b.client.IsConnected() && len(c.MsgIDs) > 0 {
+		_, _ = b.db.Exec(`UPDATE messages SET is_read = 1 WHERE chat_jid = ? AND outgoing = 0`, c.ChatJID)
+		if b.client != nil && b.client.IsConnected() {
 			if chatJID, err := types.ParseJID(c.ChatJID); err == nil {
-				ids := make([]types.MessageID, 0, len(c.MsgIDs))
-				for _, id := range c.MsgIDs {
-					ids = append(ids, types.MessageID(id))
+				msgIDs := c.MsgIDs
+				if len(msgIDs) == 0 {
+					rows, qErr := b.db.Query(`SELECT id FROM messages WHERE chat_jid = ? AND outgoing = 0 ORDER BY timestamp DESC LIMIT 15`, c.ChatJID)
+					if qErr == nil {
+						for rows.Next() {
+							var id string
+							if rows.Scan(&id) == nil && id != "" {
+								msgIDs = append(msgIDs, id)
+							}
+						}
+						rows.Close()
+					}
 				}
-				_ = b.client.MarkRead(ctx, ids, time.Now(), chatJID, types.EmptyJID)
+				if len(msgIDs) > 0 {
+					ids := make([]types.MessageID, 0, len(msgIDs))
+					for _, id := range msgIDs {
+						ids = append(ids, types.MessageID(id))
+					}
+					_ = b.client.MarkRead(ctx, ids, time.Now(), chatJID, types.EmptyJID)
+				}
 			}
 		}
 		b.emitChats()

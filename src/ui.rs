@@ -1588,14 +1588,14 @@ fn dibujar_barra_inferior(f: &mut Frame, app: &App, area: Rect, p: &Paleta) {
             ("^Q", "Salir"),
         ],
         Modo::Sidebar => &[
-            ("↑↓", "Mover chat"),
-            ("←→", "Chats / Archivados"),
+            ("↑↓", "Chat"),
+            ("←→", "Archivados"),
+            ("r / R", "Leer / Todos"),
             ("p", "WA / TG"),
-            ("⏎ / Tab", "Ir al chat"),
+            ("⏎ / Tab", "Abrir"),
             ("a", "Archivar"),
             ("/", "Buscar"),
             ("F3", "Cuentas"),
-            ("F2", "Tema"),
             ("^Q", "Salir"),
         ],
         Modo::SeleccionMensaje => &[
@@ -2157,7 +2157,7 @@ fn dibujar_modal_telefono(f: &mut Frame, app: &App, area: Rect, p: &Paleta) {
 }
 
 fn dibujar_modal_ayuda(f: &mut Frame, area: Rect, p: &Paleta) {
-    let r = centrar_rect(area, 78.min(area.width.saturating_sub(4)), 24);
+    let r = centrar_rect(area, 78.min(area.width.saturating_sub(4)), 25);
     f.render_widget(Clear, r);
     let bloque = Block::default()
         .title(" Atajos de termi-chat ")
@@ -2174,6 +2174,7 @@ fn dibujar_modal_ayuda(f: &mut Frame, area: Rect, p: &Paleta) {
         ("Tab", "Alternar foco entre Menú Lateral y Chat"),
         ("↑ / ↓ (en Sidebar)", "Desplazarse entre chats · ← / → Chats / Archivados"),
         ("p (en Sidebar)", "Filtrar plataforma: Todos / WhatsApp / Telegram"),
+        ("r / R (en Sidebar)", "Marcar chat como leído / Marcar todos como leídos"),
         ("a (en Sidebar) / ^A", "Archivar chat / Alternar pestaña Archivados"),
         ("↑ / ↓ (en Chat)", "Seleccionar mensaje uno por uno (con auto-scroll)"),
         ("Shift+↑ / Shift+↓", "Seleccionar varios mensajes o archivos a la vez"),

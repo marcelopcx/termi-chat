@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -1380,6 +1381,7 @@ func (t *TelegramManager) sendMedia(c Command) {
 
 func (t *TelegramManager) markRead(c Command) {
 	_, _ = t.b.db.Exec(`UPDATE chats SET unread = 0 WHERE jid = ?`, c.ChatJID)
+	_, _ = t.b.db.Exec(`UPDATE messages SET is_read = 1 WHERE chat_jid = ? AND outgoing = 0`, c.ChatJID)
 	t.b.emitChats()
 
 	t.mu.RLock()
@@ -1396,6 +1398,13 @@ func (t *TelegramManager) markRead(c Command) {
 	for _, s := range c.MsgIDs {
 		if n, err := strconv.Atoi(s); err == nil && n > maxID {
 			maxID = n
+		}
+	}
+	if maxID == 0 {
+		var dbMax sql.NullInt64
+		_ = t.b.db.QueryRow(`SELECT MAX(CAST(id AS INTEGER)) FROM messages WHERE chat_jid = ?`, c.ChatJID).Scan(&dbMax)
+		if dbMax.Valid && dbMax.Int64 > 0 {
+			maxID = int(dbMax.Int64)
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

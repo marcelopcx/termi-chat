@@ -344,8 +344,12 @@ impl App {
         let Some(jid) = self.chat_activo.clone() else {
             return;
         };
-        let mut ids = self.pendientes_leer.remove(&jid).unwrap_or_default();
-        if let Some(lista) = self.mensajes.get_mut(&jid) {
+        self.marcar_chat_leido(&jid);
+    }
+
+    pub fn marcar_chat_leido(&mut self, jid: &str) -> bool {
+        let mut ids = self.pendientes_leer.remove(jid).unwrap_or_default();
+        if let Some(lista) = self.mensajes.get_mut(jid) {
             for m in lista.iter_mut() {
                 if !m.saliente && !m.leido {
                     m.leido = true;
@@ -366,9 +370,35 @@ impl App {
         }
         if !ids.is_empty() || tenia_no_leidos {
             if let Some(p) = self.puente.as_mut() {
-                p.marcar_leido(&jid, &ids);
+                p.marcar_leido(jid, &ids);
+            }
+            return true;
+        }
+        false
+    }
+
+    fn marcar_todos_leidos(&mut self) {
+        let jids: Vec<String> = self
+            .chats_filtrados()
+            .iter()
+            .filter(|c| c.no_leidos > 0 || self.pendientes_leer.contains_key(&c.jid))
+            .map(|c| c.jid.clone())
+            .collect();
+        if jids.is_empty() {
+            self.mostrar_toast("No hay chats sin leer en esta vista");
+            return;
+        }
+        let mut n = 0usize;
+        for jid in jids {
+            if self.marcar_chat_leido(&jid) {
+                n += 1;
             }
         }
+        self.mostrar_toast(if n == 1 {
+            "1 chat marcado como leído".to_string()
+        } else {
+            format!("{n} chats marcados como leídos")
+        });
     }
 
     pub fn seleccionar_chat(&mut self, jid: String) {
@@ -1399,6 +1429,16 @@ impl App {
                 let sig = self.filtro_plataforma.siguiente();
                 self.cambiar_filtro_plataforma(sig);
             }
+            KeyCode::Char('r') => {
+                if let Some(jid) = self.chat_activo.clone() {
+                    if self.marcar_chat_leido(&jid) {
+                        self.mostrar_toast("Chat marcado como leído");
+                    } else {
+                        self.mostrar_toast("Este chat ya estaba leído");
+                    }
+                }
+            }
+            KeyCode::Char('R') => self.marcar_todos_leidos(),
             KeyCode::Char('a') => self.archivar_chat_actual(),
             KeyCode::Char('?') => self.modo = Modo::Ayuda,
             _ => {}
