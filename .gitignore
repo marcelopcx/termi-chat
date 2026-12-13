@@ -1,0 +1,8 @@
+/target
+termi-chat-bridge
+.DS_Store
+*.db
+*.log
+*.swp
+*.swo
+*~

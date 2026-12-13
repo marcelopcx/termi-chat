@@ -1,0 +1,15 @@
+[package]
+name = "termi-chat"
+version = "0.2.0"
+edition = "2021"
+description = "Cliente de WhatsApp y Telegram para la terminal hecho en Rust con ratatui, whatsmeow, gotd/td, mpv y ffmpeg"
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+ratatui = "0.29"
+serde_json = "1"
+unicode-width = "0.2"
+
+[profile.release]
+strip = true
+lto = true
